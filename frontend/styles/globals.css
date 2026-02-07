@@ -1,1 +1,301 @@
 @import "tailwindcss";
+@import "@fontsource/inter/latin.css";
+
+:root {
+  --font-inter: 'Inter', system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-inter);
+}
+
+:root {
+  /* Semantic color system */
+  --background: 0 0% 100%; /* white */
+  --foreground: 222.2 47.4% 11.2%; /* slate-900 */
+
+  --muted: 220 14.3% 95.1%; /* slate-50 */
+  --muted-foreground: 210 40% 46.1%; /* slate-500 */
+
+  --popover: 0 0% 100%; /* white */
+  --popover-foreground: 222.2 47.4% 11.2%; /* slate-900 */
+
+  --card: 0 0% 100%; /* white */
+  --card-foreground: 222.2 47.4% 11.2%; /* slate-900 */
+
+  --border: 214.3 31.8% 91.4%; /* slate-200 */
+  --input: 214.3 31.8% 91.4%; /* slate-200 */
+
+  --primary: 221.2 83.2% 53.3%; /* indigo-600 */
+  --primary-foreground: 0 0% 98%; /* slate-50 */
+
+  --secondary: 220 14.3% 95.1%; /* slate-50 */
+  --secondary-foreground: 220 10% 46.1%; /* slate-500 */
+
+  --accent: 220 14.3% 95.1%; /* slate-50 */
+  --accent-foreground: 220 10% 46.1%; /* slate-500 */
+
+  --destructive: 0 84.2% 60.2%; /* red-500 */
+  --destructive-foreground: 0 0% 98%; /* slate-50 */
+
+  --ring: 215 20.2% 65.1%; /* slate-400 */
+
+  --radius: 0.5rem;
+}
+
+.dark {
+  /* Semantic color system */
+  --background: 224 71% 4%; /* slate-950 */
+  --foreground: 213 31% 91%; /* slate-50 */
+
+  --muted: 223 47% 11%; /* slate-900 */
+  --muted-foreground: 215.4 16.3% 56.9%; /* slate-400 */
+
+  --popover: 224 71% 4%; /* slate-950 */
+  --popover-foreground: 215 20.2% 65.1%; /* slate-400 */
+
+  --card: 224 71% 4%; /* slate-950 */
+  --card-foreground: 213 31% 91%; /* slate-50 */
+
+  --border: 216 34% 17%; /* slate-800 */
+  --input: 216 34% 17%; /* slate-800 */
+
+  --primary: 217.2 91.2% 59.8%; /* indigo-500 */
+  --primary-foreground: 0 0% 98%; /* slate-50 */
+
+  --secondary: 219 39% 21%; /* slate-800 */
+  --secondary-foreground: 210 40% 98%; /* slate-50 */
+
+  --accent: 219 39% 21%; /* slate-800 */
+  --accent-foreground: 210 40% 98%; /* slate-50 */
+
+  --destructive: 0 62.8% 30.6%; /* red-900 */
+  --destructive-foreground: 0 0% 98%; /* slate-50 */
+
+  --ring: 216 34% 17%; /* slate-800 */
+}
+
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+
+  /* Ensure focus indicators are always visible */
+  *:focus {
+    @apply outline-none;
+  }
+
+  *:focus-visible {
+    @apply outline-2 outline-offset-2 outline-indigo-500;
+  }
+
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    transition: background-color 300ms ease-in-out, color 300ms ease-in-out;
+  }
+
+  .card {
+    background-color: hsl(var(--card));
+    color: hsl(var(--card-foreground));
+    border-color: hsl(var(--border));
+  }
+
+  h1 {
+    font-size: 1.875rem;
+    font-weight: 700;
+    color: hsl(var(--foreground));
+    transition: color 300ms ease-in-out;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: hsl(var(--foreground));
+    transition: color 300ms ease-in-out;
+  }
+
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: hsl(var(--foreground));
+    transition: color 300ms ease-in-out;
+  }
+
+  p {
+    color: hsl(var(--foreground));
+    transition: color 300ms ease-in-out;
+  }
+}
+
+@layer components {
+  /* Card component with consistent styling */
+  .card {
+    background-color: hsl(var(--card) / 0.5);
+    backdrop-filter: blur(16px);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    border: 1px solid hsl(var(--border));
+    padding: 1.5rem;
+    transition: background-color 300ms ease-in-out, border-color 300ms ease-in-out;
+  }
+
+  /* Button variants with consistent sizing and spacing */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: all 200ms ease-in-out;
+  }
+  .btn:focus {
+    outline: none;
+  }
+  .btn:focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+
+  .btn-sm { @apply px-3 py-1.5 text-sm; }
+  .btn-md { @apply px-4 py-2 text-sm; }
+  .btn-lg { @apply px-6 py-3 text-base; }
+
+  .btn-primary {
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    transition: background-color 200ms ease-in-out, box-shadow 200ms ease-in-out;
+  }
+  .btn-primary:hover {
+    background-color: hsl(var(--primary-accent));
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+
+  .btn-secondary {
+    background-color: hsl(var(--secondary));
+    color: hsl(var(--secondary-foreground));
+    border: 1px solid hsl(var(--border));
+    transition: background-color 200ms ease-in-out, box-shadow 200ms ease-in-out;
+  }
+  .btn-secondary:hover {
+    background-color: #334155; /* slate-600 - fallback for hover:bg-slate-600 */
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+
+  .btn-outline {
+    border: 1px solid hsl(var(--border));
+    color: hsl(var(--foreground));
+    transition: background-color 200ms ease-in-out, box-shadow 200ms ease-in-out;
+  }
+  .btn-outline:hover {
+    background-color: hsl(var(--accent));
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+
+  .btn-danger {
+    background-color: #dc2626; /* rose-600 */
+    color: white;
+    transition: background-color 200ms ease-in-out, box-shadow 200ms ease-in-out;
+  }
+  .btn-danger:hover {
+    background-color: #b91c1c; /* rose-700 */
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+
+  .btn-ghost {
+    color: hsl(var(--foreground));
+    transition: background-color 200ms ease-in-out;
+  }
+  .btn-ghost:hover {
+    background-color: hsl(var(--background-muted) / 0.5);
+  }
+
+  /* Input styling */
+  .input {
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1px solid hsl(var(--border));
+    background-color: hsl(var(--background-muted));
+    color: hsl(var(--foreground));
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+  .input::placeholder {
+    color: hsl(var(--foreground-muted));
+  }
+  .input:focus {
+    outline: none;
+  }
+  .input:focus-visible {
+    box-shadow: 0 0 0 2px hsl(var(--primary)), 0 0 0 4px hsl(var(--ring));
+    border-color: hsl(var(--primary));
+  }
+  .input {
+    transition: border-color 200ms ease-in-out, box-shadow 200ms ease-in-out;
+  }
+
+  /* Typography enhancements */
+  .heading-primary {
+    font-size: 1.875rem;
+    font-weight: 700;
+    color: hsl(var(--foreground));
+    margin-bottom: 0.5rem;
+  }
+
+  .heading-secondary {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: hsl(var(--foreground));
+    margin-bottom: 0.5rem;
+  }
+
+  .heading-tertiary {
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: hsl(var(--foreground));
+    margin-bottom: 0.5rem;
+  }
+
+  .text-body {
+    color: hsl(var(--foreground));
+  }
+
+  .text-muted {
+    color: hsl(var(--foreground-muted));
+  }
+
+  .text-error {
+    color: #f43f5e; /* rose-400 */
+  }
+
+  .text-success {
+    color: #34d399; /* emerald-400 */
+  }
+}
+
+@layer utilities {
+  /* Consistent hover effects */
+  .hover-elevate {
+    transition: transform 200ms ease-in-out;
+  }
+  .hover-elevate:hover {
+    transform: translateY(-0.125rem);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+
+  /* Consistent focus effects */
+  .focus-ring:focus {
+    outline: none;
+  }
+  .focus-ring:focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--primary));
+  }
+
+  /* Smooth color transitions for theme changes */
+  .theme-transition {
+    transition: color 300ms ease-in-out, background-color 300ms ease-in-out, border-color 300ms ease-in-out;
+  }
+}

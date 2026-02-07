@@ -1,0 +1,422 @@
+# Complete deployment with enhanced health checks and monitoring
+---
+# Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: todo-app
+---
+# PostgreSQL with health checks
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-deployment
+  namespace: todo-app
+  labels:
+    app: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:13
+        env:
+        - name: POSTGRES_DB
+          value: "todo_db"
+        - name: POSTGRES_USER
+          value: "todo_user"
+        - name: POSTGRES_PASSWORD
+          value: "todo_password"
+        ports:
+        - containerPort: 5432
+        # Enhanced health checks for PostgreSQL
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -h
+            - 127.0.0.1
+            - -U
+            - todo_user
+            - -d
+            - todo_db
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 5
+        livenessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -h
+            - 127.0.0.1
+            - -U
+            - todo_user
+            - -d
+            - todo_db
+          initialDelaySeconds: 30
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 3
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-service
+  namespace: todo-app
+spec:
+  selector:
+    app: postgres
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP
+---
+# Backend with enhanced health checks
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-deployment
+  namespace: todo-app
+  labels:
+    app: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+      - name: backend
+        image: todo-backend:latest
+        ports:
+        - containerPort: 8000
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        env:
+        - name: ENVIRONMENT
+          value: "production"
+        - name: DATABASE_URL
+          value: "postgresql://todo_user:todo_password@postgres-service:5432/todo_db"
+        - name: SECRET_KEY
+          value: "your-super-secret-key-change-in-production"
+        - name: ALGORITHM
+          value: "HS256"
+        - name: ACCESS_TOKEN_EXPIRE_MINUTES
+          value: "30"
+        - name: NEXT_PUBLIC_API_URL
+          value: "http://backend-service:8000"
+        # Enhanced health checks
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 20
+          timeoutSeconds: 10
+          failureThreshold: 3
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 30  # Allow up to 2.5 minutes for startup
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: todo-app
+spec:
+  selector:
+    app: backend
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP
+---
+# Frontend with enhanced health checks
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-deployment
+  namespace: todo-app
+  labels:
+    app: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+      - name: frontend
+        image: todo-frontend:latest
+        ports:
+        - containerPort: 3000
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: NEXT_PUBLIC_API_URL
+          value: "http://backend-service:8000"
+        # Enhanced health checks
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        startupProbe:
+          httpGet:
+            path: /
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 30  # Allow up to 2.5 minutes for startup
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: todo-app
+spec:
+  selector:
+    app: frontend
+  ports:
+    - protocol: TCP
+      port: 3000
+      targetPort: 3000
+  type: LoadBalancer
+---
+# Network Policies for security
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-network-policy
+  namespace: todo-app
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: frontend
+    ports:
+    - protocol: TCP
+      port: 8000
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: postgresql
+    ports:
+    - protocol: TCP
+      port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-network-policy
+  namespace: todo-app
+spec:
+  podSelector:
+    matchLabels:
+      app: frontend
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from: []
+    ports:
+    - protocol: TCP
+      port: 3000
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: backend
+    ports:
+    - protocol: TCP
+      port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgresql-network-policy
+  namespace: todo-app
+spec:
+  podSelector:
+    matchLabels:
+      app: postgresql
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: backend
+    ports:
+    - protocol: TCP
+      port: 5432
+  egress: []
+---
+# Pod Disruption Budgets
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: backend-pdb
+  namespace: todo-app
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: backend
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend-pdb
+  namespace: todo-app
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: frontend
+---
+# Monitoring CronJob
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pod-health-monitor
+  namespace: todo-app
+spec:
+  schedule: "*/5 * * * *"  # Every 5 minutes
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: health-checker
+            image: bitnami/kubectl:latest
+            command:
+            - /bin/sh
+            - -c
+            - |
+              # Install jq for JSON processing
+              apt-get update && apt-get install -y jq curl
+              
+              echo "=== Pod Health Check Report ==="
+              echo "Timestamp: $(date)"
+              echo ""
+              
+              # Check all pods status
+              echo "Pod Status:"
+              kubectl get pods -n todo-app
+              echo ""
+              
+              # Check for crashloop backoff
+              echo "Checking for CrashLoopBackOff pods..."
+              CRASHLOOP_PODS=$(kubectl get pods -n todo-app --field-selector=status.phase==Running -o json | jq -r '.items[] | select(.status.containerStatuses[].state.waiting?.reason=="CrashLoopBackOff") | .metadata.name' 2>/dev/null)
+              
+              if [ ! -z "$CRASHLOOP_PODS" ] && [ "$CRASHLOOP_PODS" != "null" ] && [ "$CRASHLOOP_PODS" != "" ]; then
+                echo "CRASHLOOPBACKOFF DETECTED:"
+                echo "$CRASHLOOP_PODS"
+                for pod in $CRASHLOOP_PODS; do
+                  echo "=== Previous logs for pod: $pod ==="
+                  kubectl logs -n todo-app $pod --previous
+                  echo ""
+                done
+              else
+                echo "No CrashLoopBackOff pods detected."
+              fi
+              
+              # Check for ImagePullBackOff
+              echo ""
+              echo "Checking for ImagePullBackOff pods..."
+              IMAGEPULL_PODS=$(kubectl get pods -n todo-app -o json | jq -r '.items[] | select(.status.containerStatuses[].state.waiting?.reason=="ImagePullBackOff") | .metadata.name' 2>/dev/null)
+              
+              if [ ! -z "$IMAGEPULL_PODS" ] && [ "$IMAGEPULL_PODS" != "null" ] && [ "$IMAGEPULL_PODS" != "" ]; then
+                echo "IMAGEPULLBACKOFF DETECTED:"
+                echo "$IMAGEPULL_PODS"
+                for pod in $IMAGEPULL_PODS; do
+                  echo "=== Events for pod: $pod ==="
+                  kubectl describe pod $pod -n todo-app | grep -A 10 -B 10 "ImagePullBackOff"
+                  echo ""
+                done
+              else
+                echo "No ImagePullBackOff pods detected."
+              fi
+              
+              # Check deployment status
+              echo ""
+              echo "Deployment Status:"
+              kubectl get deployments -n todo-app
+              echo ""
+              
+              echo "Health check completed at $(date)."
+          restartPolicy: OnFailure
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1

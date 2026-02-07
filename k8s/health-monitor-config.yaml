@@ -1,0 +1,106 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: health-check-config
+  namespace: todo-app
+data:
+  # Health check script for monitoring pod status
+  health-check.sh: |
+    #!/bin/bash
+    NAMESPACE="todo-app"
+    
+    echo "=== Pod Health Check Report ==="
+    echo "Timestamp: $(date)"
+    echo ""
+    
+    # Check all pods status
+    echo "Pod Status:"
+    kubectl get pods -n $NAMESPACE -o wide
+    echo ""
+    
+    # Check for crashloop backoff
+    echo "Checking for CrashLoopBackOff pods..."
+    crashloop_pods=$(kubectl get pods -n $NAMESPACE --field-selector=status.phase==Running -o json | jq -r '.items[] | select(.status.containerStatuses[].state.waiting.reason=="CrashLoopBackOff") | .metadata.name' 2>/dev/null)
+    
+    if [ ! -z "$crashloop_pods" ] && [ "$crashloop_pods" != "null" ]; then
+      echo "CRASHLOOPBACKOFF DETECTED:"
+      echo "$crashloop_pods"
+      for pod in $crashloop_pods; do
+        echo "=== Previous logs for pod: $pod ==="
+        kubectl logs -n $NAMESPACE $pod --previous
+        echo ""
+      done
+    else
+      echo "No CrashLoopBackOff pods detected."
+    fi
+    
+    # Check for ImagePullBackOff
+    echo ""
+    echo "Checking for ImagePullBackOff pods..."
+    imagepull_pods=$(kubectl get pods -n $NAMESPACE -o json | jq -r '.items[] | select(.status.containerStatuses[].state.waiting.reason=="ImagePullBackOff") | .metadata.name' 2>/dev/null)
+    
+    if [ ! -z "$imagepull_pods" ] && [ "$imagepull_pods" != "null" ]; then
+      echo "IMAGEPULLBACKOFF DETECTED:"
+      echo "$imagepull_pods"
+      for pod in $imagepull_pods; do
+        echo "=== Events for pod: $pod ==="
+        kubectl describe pod $pod -n $NAMESPACE | grep -A 10 -B 10 "ImagePullBackOff"
+        echo ""
+      done
+    else
+      echo "No ImagePullBackOff pods detected."
+    fi
+    
+    # Check deployment status
+    echo ""
+    echo "Deployment Status:"
+    kubectl get deployments -n $NAMESPACE
+    echo ""
+    
+    # Check service status
+    echo "Service Status:"
+    kubectl get services -n $NAMESPACE
+    echo ""
+    
+    # Check resource usage
+    echo "Resource Usage:"
+    kubectl top pods -n $NAMESPACE 2>/dev/null || echo "Metrics server not available"
+    echo ""
+    
+    echo "Health check completed."
+
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: health-monitor-job
+  namespace: todo-app
+spec:
+  template:
+    spec:
+      containers:
+      - name: health-checker
+        image: bitnami/kubectl:latest
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          # Install jq if not present
+          apk add --no-cache jq
+          
+          # Run the health check script
+          cat << 'EOF' > /tmp/health-check.sh
+    $(cat C:\Users\Huniza Computer\Desktop\Phase-4\k8s\monitoring-config.yaml | grep -A 50 "health-check.sh:" | tail -n +2)
+          EOF
+          
+          chmod +x /tmp/health-check.sh
+          /tmp/health-check.sh
+        volumeMounts:
+        - name: kubeconfig
+          mountPath: /root/.kube
+          readOnly: true
+      volumes:
+      - name: kubeconfig
+        hostPath:
+          path: /root/.kube  # This would be mounted from the host
+      restartPolicy: Never
+  backoffLimit: 4

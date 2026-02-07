@@ -1,0 +1,73 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pod-health-monitor
+  namespace: todo-app
+spec:
+  schedule: "*/5 * * * *"  # Every 5 minutes
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: health-checker
+            image: bitnami/kubectl:latest
+            command:
+            - /bin/sh
+            - -c
+            - |
+              # Install jq for JSON processing
+              apt-get update && apt-get install -y jq curl
+              
+              echo "=== Pod Health Check Report ==="
+              echo "Timestamp: $(date)"
+              echo ""
+              
+              # Check all pods status
+              echo "Pod Status:"
+              kubectl get pods -n todo-app
+              echo ""
+              
+              # Check for crashloop backoff
+              echo "Checking for CrashLoopBackOff pods..."
+              CRASHLOOP_PODS=$(kubectl get pods -n todo-app --field-selector=status.phase==Running -o json | jq -r '.items[] | select(.status.containerStatuses[].state.waiting?.reason=="CrashLoopBackOff") | .metadata.name' 2>/dev/null)
+              
+              if [ ! -z "$CRASHLOOP_PODS" ] && [ "$CRASHLOOP_PODS" != "null" ] && [ "$CRASHLOOP_PODS" != "" ]; then
+                echo "CRASHLOOPBACKOFF DETECTED:"
+                echo "$CRASHLOOP_PODS"
+                for pod in $CRASHLOOP_PODS; do
+                  echo "=== Previous logs for pod: $pod ==="
+                  kubectl logs -n todo-app $pod --previous
+                  echo ""
+                done
+              else
+                echo "No CrashLoopBackOff pods detected."
+              fi
+              
+              # Check for ImagePullBackOff
+              echo ""
+              echo "Checking for ImagePullBackOff pods..."
+              IMAGEPULL_PODS=$(kubectl get pods -n todo-app -o json | jq -r '.items[] | select(.status.containerStatuses[].state.waiting?.reason=="ImagePullBackOff") | .metadata.name' 2>/dev/null)
+              
+              if [ ! -z "$IMAGEPULL_PODS" ] && [ "$IMAGEPULL_PODS" != "null" ] && [ "$IMAGEPULL_PODS" != "" ]; then
+                echo "IMAGEPULLBACKOFF DETECTED:"
+                echo "$IMAGEPULL_PODS"
+                for pod in $IMAGEPULL_PODS; do
+                  echo "=== Events for pod: $pod ==="
+                  kubectl describe pod $pod -n todo-app | grep -A 10 -B 10 "ImagePullBackOff"
+                  echo ""
+                done
+              else
+                echo "No ImagePullBackOff pods detected."
+              fi
+              
+              # Check deployment status
+              echo ""
+              echo "Deployment Status:"
+              kubectl get deployments -n todo-app
+              echo ""
+              
+              echo "Health check completed at $(date)."
+          restartPolicy: OnFailure
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1

@@ -1,0 +1,25 @@
+# Specification Kit Configuration
+version: 1.0
+project:
+  name: Full-Stack Todo Web App
+  description: A comprehensive todo application with Next.js frontend and FastAPI backend
+  version: "1.0.0"
+
+specifications:
+  directory: ./specs
+  formats:
+    - markdown
+    - yaml
+
+output:
+  directory: ./dist
+  formats:
+    - html
+    - pdf
+
+validation:
+  enabled: true
+  rules:
+    - api_compatibility
+    - database_consistency
+    - ui_component_mapping

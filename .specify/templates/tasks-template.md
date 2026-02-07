@@ -62,9 +62,9 @@ description: "Task list template for feature implementation"
 
 Examples of foundational tasks (adjust based on your project):
 
-- [ ] T004 Setup database schema and migrations framework
-- [ ] T005 [P] Implement authentication/authorization framework
-- [ ] T006 [P] Setup API routing and middleware structure
+- [ ] T004 Integrate with existing backend (tasks, users, auth already exist)
+- [ ] T005 [P] Implement stateless design at server level with database persistence
+- [ ] T006 [P] Setup MCP tools for exclusive task operations
 - [ ] T007 Create base models/entities that all stories depend on
 - [ ] T008 Configure error handling and logging infrastructure
 - [ ] T009 Setup environment configuration management

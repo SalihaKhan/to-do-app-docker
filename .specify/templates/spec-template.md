@@ -84,11 +84,12 @@
 
 ### Functional Requirements
 
-- **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]
-- **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]  
-- **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
-- **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
-- **FR-005**: System MUST [behavior, e.g., "log all security events"]
+- **FR-001**: System MUST integrate with existing backend (tasks, users, auth already exist)
+- **FR-002**: System MUST never duplicate task logic already implemented
+- **FR-003**: System MUST use the database as the single source of truth
+- **FR-004**: System MUST be stateless at the server level
+- **FR-005**: System MUST persist all conversation state in the database
+- **FR-006**: System MUST act only through defined MCP tools for task operations
 
 *Example of marking unclear requirements:*
 

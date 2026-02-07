@@ -31,7 +31,12 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- Verify integration with existing backend (tasks, users, auth already exist)
+- Confirm stateless design at server level with database persistence
+- Ensure MCP tools are used exclusively for task operations
+- Validate AI provider abstraction (Cohere API with OpenAI Agents SDK patterns)
+- Confirm strict user authentication and authorization with user_id inclusion
+- Verify all architectural constraints compliance (FastAPI, SQLModel, Neon PG, Better Auth)
 
 ## Project Structure
 

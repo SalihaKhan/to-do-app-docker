@@ -1,0 +1,65 @@
+:root {
+  /* Semantic color system */
+  --background: 0 0% 100%; /* white */
+  --foreground: 222.2 47.4% 11.2%; /* slate-900 */
+
+  --muted: 220 14.3% 95.1%; /* slate-50 */
+  --muted-foreground: 210 40% 46.1%; /* slate-500 */
+
+  --popover: 0 0% 100%; /* white */
+  --popover-foreground: 222.2 47.4% 11.2%; /* slate-900 */
+
+  --card: 0 0% 100%; /* white */
+  --card-foreground: 222.2 47.4% 11.2%; /* slate-900 */
+
+  --border: 214.3 31.8% 91.4%; /* slate-200 */
+  --input: 214.3 31.8% 91.4%; /* slate-200 */
+
+  --primary: 221.2 83.2% 53.3%; /* indigo-600 */
+  --primary-foreground: 0 0% 98%; /* slate-50 */
+
+  --secondary: 220 14.3% 95.1%; /* slate-50 */
+  --secondary-foreground: 220 10% 46.1%; /* slate-500 */
+
+  --accent: 220 14.3% 95.1%; /* slate-50 */
+  --accent-foreground: 220 10% 46.1%; /* slate-500 */
+
+  --destructive: 0 84.2% 60.2%; /* red-500 */
+  --destructive-foreground: 0 0% 98%; /* slate-50 */
+
+  --ring: 215 20.2% 65.1%; /* slate-400 */
+
+  --radius: 0.5rem;
+}
+
+.dark {
+  /* Semantic color system */
+  --background: 224 71% 4%; /* slate-950 */
+  --foreground: 213 31% 91%; /* slate-50 */
+
+  --muted: 223 47% 11%; /* slate-900 */
+  --muted-foreground: 215.4 16.3% 56.9%; /* slate-400 */
+
+  --popover: 224 71% 4%; /* slate-950 */
+  --popover-foreground: 215 20.2% 65.1%; /* slate-400 */
+
+  --card: 224 71% 4%; /* slate-950 */
+  --card-foreground: 213 31% 91%; /* slate-50 */
+
+  --border: 216 34% 17%; /* slate-800 */
+  --input: 216 34% 17%; /* slate-800 */
+
+  --primary: 217.2 91.2% 59.8%; /* indigo-500 */
+  --primary-foreground: 0 0% 98%; /* slate-50 */
+
+  --secondary: 219 39% 21%; /* slate-800 */
+  --secondary-foreground: 210 40% 98%; /* slate-50 */
+
+  --accent: 219 39% 21%; /* slate-800 */
+  --accent-foreground: 210 40% 98%; /* slate-50 */
+
+  --destructive: 0 62.8% 30.6%; /* red-900 */
+  --destructive-foreground: 0 0% 98%; /* slate-50 */
+
+  --ring: 216 34% 17%; /* slate-800 */
+}

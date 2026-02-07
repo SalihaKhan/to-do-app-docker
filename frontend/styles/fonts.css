@@ -1,0 +1,9 @@
+@import '@fontsource/inter/latin.css';
+
+:root {
+  --font-inter: 'Inter', system-ui, sans-serif;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+}

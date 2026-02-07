@@ -4,8 +4,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { taskAPI } from '@/lib/api';
-import Button from '@/components/ui/Button';
-import Header from '@/components/ui/Header';
+import Button from '@/components/shared/Button';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -13,7 +12,7 @@ interface Task {
   id: string;
   title: string;
   description?: string;
-  completed: boolean;
+  status: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -35,12 +34,9 @@ const TaskDetailsPage = () => {
     try {
       setLoading(true);
       if (typeof id === 'string') {
-        const { user } = useAuth();
-        if (user) {
-          const data = await taskAPI.getById(user.id, id);
-          setTask(data);
-          setError(null);
-        }
+        const data = await taskAPI.getById(id);
+        setTask(data);
+        setError(null);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch task');
@@ -52,50 +48,51 @@ const TaskDetailsPage = () => {
   const { user } = useAuth();
 
   const handleDelete = async () => {
-    if (window.confirm('Are you sure you want to delete this task?')) {
-      try {
-        if (typeof id === 'string') {
-          await taskAPI.delete(user.id, id);
-          router.push('/tasks');
-          router.refresh();
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to delete task');
+    // Optimistic UI: immediately navigate away
+    router.push('/tasks');
+
+    try {
+      if (typeof id === 'string') {
+        await taskAPI.delete(id);
+        router.refresh();
       }
+    } catch (err) {
+      // If API call fails, show error and potentially navigate back
+      setError(err instanceof Error ? err.message : 'Failed to delete task');
+      // In this case, we can't easily revert the navigation, so we'll just show the error
     }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl">Loading task...</div>
+      <div className="min-h-[calc(100vh-128px)] flex items-center justify-center">
+        <div className="text-xl text-slate-600">Loading task...</div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl text-red-600">{error}</div>
+      <div className="min-h-[calc(100vh-128px)] flex items-center justify-center">
+        <div className="text-xl text-error">{error}</div>
       </div>
     );
   }
 
   if (!task) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl">Task not found</div>
+      <div className="min-h-[calc(100vh-128px)] flex items-center justify-center">
+        <div className="text-xl text-slate-600">Task not found</div>
       </div>
     );
   }
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50">
-        <Header title="Todo App" showAuthLinks={false} />
+      <div className="min-h-[calc(100vh-128px)]">
         <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-6">
-            <Link href="/tasks" className="inline-flex items-center text-indigo-600 hover:text-indigo-800 text-sm font-medium">
+            <Link href="/tasks" className="inline-flex items-center text-slate-400 hover:text-indigo-400 text-sm font-medium transition-colors duration-300">
               <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
               </svg>
@@ -103,48 +100,48 @@ const TaskDetailsPage = () => {
             </Link>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-8">
+          <div className="bg-slate-800 rounded-2xl shadow-lg border border-slate-700 p-6 sm:p-8">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-6">
               <div className="flex-1">
                 <div className="flex items-center mb-2">
                   <div className="mr-3 flex-shrink-0">
-                    <div className={`h-10 w-10 rounded-full flex items-center justify-center ${task.completed ? 'bg-green-100' : 'bg-indigo-100'}`}>
-                      {task.completed ? (
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <div className={`h-10 w-10 rounded-full flex items-center justify-center ${task.status === 'completed' ? 'bg-emerald-500/20' : 'bg-indigo-500/20'}`}>
+                      {task.status === 'completed' ? (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                       ) : (
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                         </svg>
                       )}
                     </div>
                   </div>
-                  <h1 className={`text-2xl sm:text-3xl font-bold ${task.completed ? 'line-through text-gray-500' : 'text-gray-900'}`}>
+                  <h1 className={`text-2xl sm:text-3xl font-bold ${task.status === 'completed' ? 'line-through text-slate-400' : 'text-slate-100'}`}>
                     {task.title}
                   </h1>
                 </div>
                 {task.description && (
                   <div className="mt-4">
-                    <h2 className="text-sm font-medium text-gray-500">Description</h2>
-                    <p className="mt-2 text-gray-700">{task.description}</p>
+                    <h2 className="text-sm font-medium text-slate-400">Description</h2>
+                    <p className="mt-2 text-slate-300">{task.description}</p>
                   </div>
                 )}
               </div>
-              <span className={`px-3 py-1 rounded-full text-xs font-medium ${task.completed ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                {task.completed ? 'Completed' : 'Pending'}
+              <span className={`px-3 py-1 rounded-full text-xs font-medium ${task.status === 'completed' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
+                {task.status === 'completed' ? 'Completed' : 'Pending'}
               </span>
             </div>
 
-            <div className="mt-8 pt-6 border-t border-gray-200">
+            <div className="mt-8 pt-6 border-t border-slate-700">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div>
-                  <h3 className="text-gray-500 font-medium">Created</h3>
-                  <p className="text-gray-900 mt-1">{new Date(task.createdAt).toLocaleString()}</p>
+                  <h3 className="text-slate-400 font-medium">Created</h3>
+                  <p className="text-slate-300 mt-1">{new Date(task.createdAt).toLocaleString()}</p>
                 </div>
                 <div>
-                  <h3 className="text-gray-500 font-medium">Updated</h3>
-                  <p className="text-gray-900 mt-1">{new Date(task.updatedAt).toLocaleString()}</p>
+                  <h3 className="text-slate-400 font-medium">Updated</h3>
+                  <p className="text-slate-300 mt-1">{new Date(task.updatedAt).toLocaleString()}</p>
                 </div>
               </div>
             </div>

@@ -1,6 +1,6 @@
 from sqlmodel import create_engine
 import os
-from models import User, Task
+from models import User, Task, Category
 
 # Get database URL from environment variable
 # Using Neon PostgreSQL database in production, SQLite for development
@@ -17,3 +17,4 @@ def create_db_and_tables():
     """Create database tables if they don't exist"""
     User.metadata.create_all(engine)
     Task.metadata.create_all(engine)
+    Category.metadata.create_all(engine)

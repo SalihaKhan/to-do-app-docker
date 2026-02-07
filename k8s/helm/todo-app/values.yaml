@@ -1,0 +1,63 @@
+# Default values for todo-app
+
+namespace: todo-app
+
+# PostgreSQL configuration
+postgresql:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "13"
+  auth:
+    postgresPassword: "todo_password"
+    database: "todo_db"
+    username: "todo_user"
+  service:
+    port: 5432
+
+# Backend configuration
+backend:
+  replicaCount: 1
+  image:
+    repository: todo-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8000
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "200m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  secrets:
+    enabled: true
+    databaseUrl: "postgresql://{{ .Values.postgresql.auth.username }}:{{ .Values.postgresql.auth.postgresPassword }}@todo-postgresql:{{ .Values.postgresql.service.port }}/{{ .Values.postgresql.auth.database }}"
+    jwtSecretKey: "your-super-secret-key-change-in-production"
+    cohereApiKey: "cohere-api-key-placeholder"
+  env:
+    ENVIRONMENT: "production"
+    ALGORITHM: "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+
+# Frontend configuration
+frontend:
+  replicaCount: 2
+  image:
+    repository: todo-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 3000
+    type: LoadBalancer
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "200m"
+  env:
+    NODE_ENV: "production"
+    NEXT_PUBLIC_API_URL: "http://todo-backend:{{ .Values.backend.service.port }}"

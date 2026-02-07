@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import Input from '@/components/shared/Input';
+import Button from '@/components/shared/Button';
+import { useAuth } from '@/contexts/AuthContext';
+import { authAPI } from '@/lib/api';
+
+interface LoginFormProps {
+  onSuccess?: () => void;
+}
+
+const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const router = useRouter();
+
+  const { login } = useAuth();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Client-side validation
+    if (!email || !password) {
+      setError('Email and password are required');
+      return;
+    }
+
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
+      return;
+    }
+
+    try {
+      // Use the authAPI utility instead of direct fetch
+      const data = await authAPI.login(email, password);
+
+      // Store JWT token in localStorage and update auth context
+      const tokenPayload = data.access_token.split('.')[1];
+      const decodedPayload = JSON.parse(atob(tokenPayload));
+      const userInfo = {
+        id: decodedPayload.sub,
+        email: email, // Use the email from the form
+      };
+
+      login({...userInfo, token: data.access_token});
+
+      // Call success callback if provided
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        // Redirect to tasks page
+        router.push('/tasks');
+        router.refresh();
+      }
+    } catch (err: any) {
+      setError(err.message || 'An error occurred during login');
+      console.error(err);
+    }
+  };
+
+  return (
+    <div className="card p-8">
+      <div className="text-center mb-8">
+        <div className="mx-auto h-16 w-16 rounded-full bg-slate-800 flex items-center justify-center mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h2 className="heading-secondary">Sign in to your account</h2>
+        <p className="mt-2 text-body">Welcome back! Please enter your details</p>
+      </div>
+
+      <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+        {error && (
+          <div className="card p-4">
+            <div className="text-sm text-error">{error}</div>
+          </div>
+        )}
+        <Input
+          label="Email address"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          placeholder="Enter your email"
+        />
+        <Input
+          label="Password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          placeholder="Enter your password"
+        />
+        <div>
+          <Button type="submit" variant="primary" className="w-full py-3">
+            Sign in
+          </Button>
+        </div>
+      </form>
+
+      <div className="mt-6 text-center">
+        <p className="text-sm text-body">
+          Don't have an account?{' '}
+          <Link href="/auth/signup" className="font-medium text-indigo-400 hover:text-indigo-300 transition-colors">
+            Sign up
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+};
+
+export default LoginForm;

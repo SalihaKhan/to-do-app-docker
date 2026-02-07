@@ -106,6 +106,56 @@ A comprehensive todo application built with Next.js for the frontend and FastAPI
 3. The backend API will be available at `http://localhost:8000`
 4. The API documentation will be available at `http://localhost:8000/docs`
 
+## Kubernetes Deployment
+
+The application can also be deployed to a Kubernetes cluster using Minikube and Helm.
+
+### Prerequisites
+
+- Docker Desktop (running)
+- kubectl
+- minikube
+- helm
+
+### Deployment Steps
+
+1. Ensure Docker Desktop is running
+2. Start Minikube:
+   ```bash
+   minikube start --driver=docker
+   ```
+3. Set Docker environment to use Minikube's Docker daemon:
+   ```bash
+   # On Windows with PowerShell
+   minikube -p minikube docker-env | Invoke-Expression
+   ```
+4. Build Docker images:
+   ```bash
+   # From project root
+   cd backend
+   docker build -t todo-backend:latest .
+   cd ..
+   
+   cd frontend
+   docker build -t todo-frontend:latest .
+   cd ..
+   ```
+5. Deploy using Helm:
+   ```bash
+   cd k8s/helm/todo-app
+   helm upgrade --install todo-app . --namespace todo-app --create-namespace --timeout=10m
+   ```
+
+6. Access the application:
+   ```bash
+   minikube service todo-frontend -n todo-app
+   ```
+
+For detailed instructions, refer to the `DEPLOYMENT_INSTRUCTIONS.md` file or run the automated deployment script:
+```bash
+.\deploy-k8s.ps1
+```
+
 ## Project Structure
 
 ```
